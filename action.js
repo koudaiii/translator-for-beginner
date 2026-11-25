@@ -40,7 +40,11 @@ async function toBase64Jpeg(file) {
   const bitmap = await createImageBitmap(file);
   const { width, height } = fitSize(bitmap.width, bitmap.height);
   const canvas = new OffscreenCanvas(width, height);
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
+  const context = canvas.getContext('2d');
+  // 透過部分は JPEG で黒になるので、白地に描く
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, width, height);
+  context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
   const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -75,7 +79,12 @@ async function readImage(file) {
   await translate({ fromImage: true });
 }
 
+// 手で入力し直したら、読み取り中の結果で上書きしない
+input.addEventListener('input', () => { ocrRun += 1; });
+
 document.addEventListener('paste', (e) => {
+  // Office などは文字と画像を両方載せるので、文字があれば今までどおり文字として貼る
+  if (e.clipboardData.types.includes('text/plain')) return;
   const item = [...e.clipboardData.items].find((i) => i.kind === 'file' && i.type.startsWith('image/'));
   if (!item) return;
   e.preventDefault();

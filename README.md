@@ -14,7 +14,7 @@ Azure AI Document Intelligence のリソースを作り、設定ページにエ�
 
 ```sh
 az cognitiveservices account create --kind FormRecognizer --sku F0 \
-  --name <リソース名> --resource-group <リソースグループ> --location japaneast
+  --name <リソース名> --custom-domain <リソース名> --resource-group <リソースグループ> --location japaneast
 ```
 
 エンドポイントは `https://<リソース名>.cognitiveservices.azure.com` の形式です。
