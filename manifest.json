@@ -6,7 +6,8 @@
   "permissions": ["contextMenus", "activeTab", "scripting", "storage"],
   "host_permissions": [
     "https://api.cognitive.microsofttranslator.com/*",
-    "https://*.openai.azure.com/*"
+    "https://*.openai.azure.com/*",
+    "https://*.cognitiveservices.azure.com/*"
   ],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": { "default_popup": "action.html", "default_title": "英文を日本語に翻訳" },

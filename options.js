@@ -1,7 +1,8 @@
 import { isValidEndpoint, normalizeEndpoint } from './ai.js';
+import { isValidOcrEndpoint, normalizeOcrEndpoint } from './ocr.js';
 
 const DEFAULT_DEPLOYMENT = 'gpt-6-luna';
-const fields = ['key', 'region', 'aoaiEndpoint', 'aoaiKey', 'aoaiDeployment'];
+const fields = ['key', 'region', 'aoaiEndpoint', 'aoaiKey', 'aoaiDeployment', 'docintelEndpoint', 'docintelKey'];
 const inputs = Object.fromEntries(fields.map((id) => [id, document.getElementById(id)]));
 const status = document.getElementById('status');
 
@@ -21,13 +22,21 @@ document.getElementById('save').addEventListener('click', async () => {
     showStatus('エンドポイントは https://<リソース名>.openai.azure.com の形式で入力してください');
     return;
   }
+  const docintelEndpoint = normalizeOcrEndpoint(inputs.docintelEndpoint.value);
+  if (docintelEndpoint && !isValidOcrEndpoint(docintelEndpoint)) {
+    showStatus('Document Intelligence のエンドポイントは https://<リソース名>.cognitiveservices.azure.com の形式で入力してください');
+    return;
+  }
   inputs.aoaiEndpoint.value = aoaiEndpoint;
+  inputs.docintelEndpoint.value = docintelEndpoint;
   await chrome.storage.local.set({
     key: inputs.key.value.trim(),
     region: inputs.region.value.trim(),
     aoaiEndpoint,
     aoaiKey: inputs.aoaiKey.value.trim(),
     aoaiDeployment: inputs.aoaiDeployment.value.trim() || DEFAULT_DEPLOYMENT,
+    docintelEndpoint,
+    docintelKey: inputs.docintelKey.value.trim(),
   });
   showStatus('保存しました');
 });
