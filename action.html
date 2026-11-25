@@ -10,13 +10,14 @@
     button#translate { margin-top: 8px; padding: 6px 16px; }
     #result { margin-top: 10px; white-space: pre-wrap; word-break: break-word; }
     .error { color: #c62828; }
+    .shot { display: block; max-height: 80px; max-width: 100%; margin-bottom: 6px; border: 1px solid #ccc; }
   </style>
 </head>
 <body>
-  <textarea id="input" placeholder="英文を入力してください"></textarea>
+  <textarea id="input" placeholder="英文を入力、または画像を貼り付け（⌘V）"></textarea>
   <button id="translate">翻訳</button>
   <div id="result"></div>
   <script src="lesson.js"></script>
-  <script src="action.js"></script>
+  <script type="module" src="action.js"></script>
 </body>
 </html>
