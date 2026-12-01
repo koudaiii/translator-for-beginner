@@ -34,6 +34,14 @@
     <input id="aoaiDeployment" type="text" placeholder="gpt-6-luna">
   </label>
 
+  <h2>Azure AI Document Intelligence（画像の読み取り）</h2>
+  <label>エンドポイント <small>（例: https://&lt;リソース名&gt;.cognitiveservices.azure.com）</small>
+    <input id="docintelEndpoint" type="url" placeholder="https://<リソース名>.cognitiveservices.azure.com">
+  </label>
+  <label>キー
+    <input id="docintelKey" type="password" autocomplete="off" placeholder="KEY 1 または KEY 2">
+  </label>
+
   <button id="save">保存</button><span id="status"></span>
   <script type="module" src="options.js"></script>
 </body>

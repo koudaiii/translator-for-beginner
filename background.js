@@ -1,8 +1,10 @@
 import { AI_TASKS, isAiConfigured, runAiTask } from './ai.js';
+import { runOcr } from './ocr.js';
 
 const MENU_ID = 'translate-selection';
 const ENDPOINT = 'https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=ja';
 const AI_KEYS = ['aoaiEndpoint', 'aoaiKey', 'aoaiDeployment'];
+const OCR_KEYS = ['docintelEndpoint', 'docintelKey'];
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
@@ -69,6 +71,10 @@ function reply(promise, sendResponse) {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || sender.id !== chrome.runtime.id) return;
   if (msg.type === 'translate') return reply(translate(msg.text), sendResponse);
+  if (msg.type === 'ocr') {
+    const image = typeof msg.image === 'string' ? msg.image : '';
+    return reply(chrome.storage.local.get(OCR_KEYS).then((s) => runOcr(image, s)), sendResponse);
+  }
   if (msg.type === 'aiAvailable') {
     return reply(chrome.storage.local.get(AI_KEYS).then(isAiConfigured), sendResponse);
   }
