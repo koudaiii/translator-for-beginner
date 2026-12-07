@@ -2,8 +2,10 @@ export const MAX_SPEECH_CHARS = 3000;
 export const VOICE = 'en-US-AvaNeural';
 
 const OUTPUT_FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
-// 「再生」はニュースキャスターくらいの速さ。「ゆっくり」は声の標準の速さ
-const NORMAL_RATE = '+20%';
+// 設定ページで選ぶ「再生」の速さ（声の標準からの差、%）。「ゆっくり」はそこからさらに 20% 遅くする
+export const SPEECH_SPEEDS = { newscaster: 20, normal: 0, slow: -20 };
+const DEFAULT_SPEED = 'newscaster';
+const SLOW_OFFSET = -20;
 
 const NOT_CONFIGURED = '設定ページで Speech のキーを登録してください';
 const EMPTY = '読み上げる英文がありません';
@@ -19,9 +21,11 @@ export function isSpeechConfigured(settings) {
   return Boolean(settings && settings.speechKey && settings.speechRegion);
 }
 
-export function buildSsml(text, slow) {
+export function buildSsml(text, slow, speed = DEFAULT_SPEED) {
   const escaped = text.replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
-  const body = slow ? escaped : `<prosody rate="${NORMAL_RATE}">${escaped}</prosody>`;
+  const base = Object.hasOwn(SPEECH_SPEEDS, speed) ? SPEECH_SPEEDS[speed] : SPEECH_SPEEDS[DEFAULT_SPEED];
+  const rate = base + (slow ? SLOW_OFFSET : 0);
+  const body = rate === 0 ? escaped : `<prosody rate="${rate > 0 ? '+' : ''}${rate}%">${escaped}</prosody>`;
   return `<speak version="1.0" xml:lang="en-US"><voice name="${VOICE}">${body}</voice></speak>`;
 }
 
@@ -45,7 +49,7 @@ export async function runSpeech(text, slow, settings, fetchImpl = fetch) {
         'Content-Type': 'application/ssml+xml',
         'X-Microsoft-OutputFormat': OUTPUT_FORMAT,
       },
-      body: buildSsml(text, slow),
+      body: buildSsml(text, slow, settings.speechSpeed),
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => '');

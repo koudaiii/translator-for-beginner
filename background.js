@@ -6,7 +6,7 @@ const MENU_ID = 'translate-selection';
 const ENDPOINT = 'https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=ja';
 const AI_KEYS = ['aoaiEndpoint', 'aoaiKey', 'aoaiDeployment'];
 const OCR_KEYS = ['docintelEndpoint', 'docintelKey'];
-const SPEECH_KEYS = ['speechKey', 'speechRegion'];
+const SPEECH_KEYS = ['speechKey', 'speechRegion', 'speechSpeed'];
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({

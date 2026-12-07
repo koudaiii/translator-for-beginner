@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_SPEECH_CHARS, buildSsml, isValidSpeechRegion, isSpeechConfigured, runSpeech,
+  MAX_SPEECH_CHARS, SPEECH_SPEEDS, buildSsml, isValidSpeechRegion, isSpeechConfigured, runSpeech,
 } from '../speech.js';
 
 const SETTINGS = { speechKey: 'k', speechRegion: 'japaneast' };
@@ -19,11 +19,35 @@ function fakeFetch(response) {
 
 const audio = () => new Response(new Uint8Array([1, 2, 3]), { status: 200 });
 
-test('buildSsml は en-US の声で包み、通常はニュースキャスターくらいの +20%、ゆっくりは標準の速さにする', () => {
-  assert.equal(buildSsml('Hi.', false),
-    '<speak version="1.0" xml:lang="en-US"><voice name="en-US-AvaNeural"><prosody rate="+20%">Hi.</prosody></voice></speak>');
-  assert.equal(buildSsml('Hi.', true),
-    '<speak version="1.0" xml:lang="en-US"><voice name="en-US-AvaNeural">Hi.</voice></speak>');
+const ssml = (inner) => `<speak version="1.0" xml:lang="en-US"><voice name="en-US-AvaNeural">${inner}</voice></speak>`;
+
+test('buildSsml は速さの設定がなければニュースキャスター（+20%）、ゆっくりは標準の速さ', () => {
+  assert.equal(buildSsml('Hi.', false), ssml('<prosody rate="+20%">Hi.</prosody>'));
+  assert.equal(buildSsml('Hi.', true), ssml('Hi.'));
+});
+
+test('buildSsml は「普通」なら標準、ゆっくりは -20%', () => {
+  assert.equal(buildSsml('Hi.', false, 'normal'), ssml('Hi.'));
+  assert.equal(buildSsml('Hi.', true, 'normal'), ssml('<prosody rate="-20%">Hi.</prosody>'));
+});
+
+test('buildSsml は「ゆっくり」なら -20%、ゆっくりは -40%', () => {
+  assert.equal(buildSsml('Hi.', false, 'slow'), ssml('<prosody rate="-20%">Hi.</prosody>'));
+  assert.equal(buildSsml('Hi.', true, 'slow'), ssml('<prosody rate="-40%">Hi.</prosody>'));
+});
+
+test('buildSsml は知らない速さの設定をニュースキャスターとして扱う', () => {
+  assert.equal(buildSsml('Hi.', false, 'turbo'), buildSsml('Hi.', false, 'newscaster'));
+});
+
+test('SPEECH_SPEEDS は設定ページに出す 3 つの速さ', () => {
+  assert.deepEqual(Object.keys(SPEECH_SPEEDS), ['newscaster', 'normal', 'slow']);
+});
+
+test('runSpeech は設定の速さで SSML を作る', async () => {
+  const { impl, calls } = fakeFetch(audio());
+  await runSpeech('Hi.', false, { ...SETTINGS, speechSpeed: 'slow' }, impl);
+  assert.equal(calls[0].init.body, buildSsml('Hi.', false, 'slow'));
 });
 
 test('buildSsml は & < > " \' をエスケープする', () => {

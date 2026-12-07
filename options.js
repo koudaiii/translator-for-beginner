@@ -1,15 +1,16 @@
 import { isValidEndpoint, normalizeEndpoint } from './ai.js';
 import { isValidOcrEndpoint, normalizeOcrEndpoint } from './ocr.js';
-import { isValidSpeechRegion } from './speech.js';
+import { SPEECH_SPEEDS, isValidSpeechRegion } from './speech.js';
 
 const DEFAULT_DEPLOYMENT = 'gpt-6-luna';
-const fields = ['key', 'region', 'aoaiEndpoint', 'aoaiKey', 'aoaiDeployment', 'docintelEndpoint', 'docintelKey', 'speechKey', 'speechRegion'];
+const fields = ['key', 'region', 'aoaiEndpoint', 'aoaiKey', 'aoaiDeployment', 'docintelEndpoint', 'docintelKey', 'speechKey', 'speechRegion', 'speechSpeed'];
 const inputs = Object.fromEntries(fields.map((id) => [id, document.getElementById(id)]));
 const status = document.getElementById('status');
 
 chrome.storage.local.get(fields).then((saved) => {
   for (const id of fields) inputs[id].value = saved[id] || '';
   if (!inputs.aoaiDeployment.value) inputs.aoaiDeployment.value = DEFAULT_DEPLOYMENT;
+  if (!Object.hasOwn(SPEECH_SPEEDS, inputs.speechSpeed.value)) inputs.speechSpeed.value = 'newscaster';
 });
 
 function showStatus(message) {
@@ -46,6 +47,7 @@ document.getElementById('save').addEventListener('click', async () => {
     docintelKey: inputs.docintelKey.value.trim(),
     speechKey: inputs.speechKey.value.trim(),
     speechRegion,
+    speechSpeed: inputs.speechSpeed.value,
   });
   showStatus('保存しました');
 });
