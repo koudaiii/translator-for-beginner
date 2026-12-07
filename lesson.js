@@ -93,9 +93,13 @@
     return frag;
   }
 
-  function renderCorrections(data) {
+  function renderCorrections(data, speak) {
     const frag = document.createDocumentFragment();
-    frag.append(el('div', 'label', '直した箇所'));
+    const corrected = el('div', 'corrected-block');
+    const row = el('div', 'speak-row');
+    row.append(...speakButtons(data.corrected, speak, corrected), copyButton(data.corrected));
+    corrected.append(el('div', 'label', '直した英文'), el('div', 'en corrected', data.corrected), row);
+    frag.append(corrected, el('div', 'label', '直した箇所'));
     if (!data.corrections.length) {
       frag.append(el('div', null, '文法の誤りは見つかりませんでした'));
       return frag;
@@ -108,6 +112,33 @@
       frag.append(item);
     }
     return frag;
+  }
+
+  const SPEAK_LABELS = [[false, '▶ 再生'], [true, '🐢 ゆっくり']];
+
+  // 再生ボタン 2 つ（通常・ゆっくり）。失敗したら block の末尾にエラーを出す。speak がなければ何も出さない。
+  function speakButtons(text, speak, block) {
+    if (!speak) return [];
+    // GitHub の言い回しのバッククォートは読み上げない
+    const spoken = text.replace(/`/g, '');
+    let error = null;
+    return SPEAK_LABELS.map(([slow, label]) => {
+      const button = el('button', 'speak', label);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        if (error) error.remove();
+        error = null;
+        button.textContent = '読み込み中…';
+        // クリックの中で同期的に呼ぶ（音声の再生開始をユーザー操作の中に収めるため）
+        Promise.resolve(speak(spoken, slow))
+          .catch((e) => {
+            error = el('div', 'speak-error error', e.message);
+            block.append(error);
+          })
+          .finally(() => { button.textContent = label; });
+      });
+      return button;
+    });
   }
 
   function copyButton(text) {
@@ -125,13 +156,15 @@
     return button;
   }
 
-  function renderVariants(data) {
+  function renderVariants(data, speak) {
     const frag = document.createDocumentFragment();
     frag.append(el('div', 'label', '言い回し'));
     for (const [key, label] of VARIANT_LABELS) {
-      const head = el('div', 'variant-head');
-      head.append(el('span', 'variant-label', label), copyButton(data[key]));
       const item = el('div', 'variant');
+      const buttons = el('span', 'speak-row');
+      buttons.append(...speakButtons(data[key], speak, item), copyButton(data[key]));
+      const head = el('div', 'variant-head');
+      head.append(el('span', 'variant-label', label), buttons);
       item.append(head, el('div', 'en', data[key]));
       frag.append(item);
     }
@@ -145,7 +178,7 @@
     variants: renderVariants,
   };
 
-  function createLessonView(container, onChange = () => {}) {
+  function createLessonView(container, onChange = () => {}, speak = null) {
     // 実行ごとに専用の root を持つ。container を空にされた古い実行は、切り離された root を更新するだけになる。
     const root = el('div', 'lesson');
     const translation = el('div', 'section', '翻訳中…');
@@ -178,7 +211,7 @@
         let child;
         try {
           child = res.ok
-            ? RENDERERS[task](res.data)
+            ? RENDERERS[task](res.data, speak)
             : el('div', 'error', res.error || '結果を読み取れませんでした');
         } catch {
           child = el('div', 'error', '結果を読み取れませんでした');
@@ -188,7 +221,37 @@
     };
   }
 
-  const api = { AI_TASKS, hasKana, normalizeResult, startLesson, createLessonView };
+  // 音声の取得（send 経由）、テキストと速さごとのキャッシュ、最後に押された分だけの再生を受け持つ。
+  // player は { play(audioBase64), stop() }。ブラウザの再生処理は外から渡す。
+  function createSpeaker(send, player) {
+    const cache = new Map();
+    let latest = 0;
+    return async function speak(text, slow) {
+      const id = ++latest;
+      player.stop();
+      const key = `${slow ? 'slow' : 'normal'}:${text}`;
+      let pending = cache.get(key);
+      if (!pending) {
+        pending = Promise.resolve()
+          .then(() => send({ type: 'speak', text, slow }))
+          .then(
+            (res) => {
+              if (!res || res.ok !== true) throw new Error((res && res.error) || '読み上げに失敗しました');
+              return res.audio;
+            },
+            (e) => { throw new Error(`通信に失敗しました: ${e.message}`); },
+          );
+        cache.set(key, pending);
+        // 失敗は覚えない。次に押したらもう一度取得する
+        pending.catch(() => { if (cache.get(key) === pending) cache.delete(key); });
+      }
+      const audio = await pending;
+      if (id !== latest) return;
+      await player.play(audio);
+    };
+  }
+
+  const api = { AI_TASKS, hasKana, normalizeResult, startLesson, createLessonView, createSpeaker };
   if (isNode) module.exports = api;
   else globalThis.Lesson = api;
 })();
