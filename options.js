@@ -1,8 +1,9 @@
 import { isValidEndpoint, normalizeEndpoint } from './ai.js';
 import { isValidOcrEndpoint, normalizeOcrEndpoint } from './ocr.js';
+import { isValidSpeechRegion } from './speech.js';
 
 const DEFAULT_DEPLOYMENT = 'gpt-6-luna';
-const fields = ['key', 'region', 'aoaiEndpoint', 'aoaiKey', 'aoaiDeployment', 'docintelEndpoint', 'docintelKey'];
+const fields = ['key', 'region', 'aoaiEndpoint', 'aoaiKey', 'aoaiDeployment', 'docintelEndpoint', 'docintelKey', 'speechKey', 'speechRegion'];
 const inputs = Object.fromEntries(fields.map((id) => [id, document.getElementById(id)]));
 const status = document.getElementById('status');
 
@@ -27,7 +28,13 @@ document.getElementById('save').addEventListener('click', async () => {
     showStatus('Document Intelligence のエンドポイントは https://<リソース名>.cognitiveservices.azure.com の形式で入力してください');
     return;
   }
+  const speechRegion = inputs.speechRegion.value.trim();
+  if (speechRegion && !isValidSpeechRegion(speechRegion)) {
+    showStatus('Speech のリージョンは japaneast のように英小文字・数字・ハイフンで入力してください');
+    return;
+  }
   inputs.aoaiEndpoint.value = aoaiEndpoint;
+  inputs.speechRegion.value = speechRegion;
   inputs.docintelEndpoint.value = docintelEndpoint;
   await chrome.storage.local.set({
     key: inputs.key.value.trim(),
@@ -37,6 +44,8 @@ document.getElementById('save').addEventListener('click', async () => {
     aoaiDeployment: inputs.aoaiDeployment.value.trim() || DEFAULT_DEPLOYMENT,
     docintelEndpoint,
     docintelKey: inputs.docintelKey.value.trim(),
+    speechKey: inputs.speechKey.value.trim(),
+    speechRegion,
   });
   showStatus('保存しました');
 });

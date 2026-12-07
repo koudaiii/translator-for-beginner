@@ -18,3 +18,22 @@ az cognitiveservices account create --kind FormRecognizer --sku F0 \
 ```
 
 エンドポイントは `https://<リソース名>.cognitiveservices.azure.com` の形式です。
+
+## 英文を読み上げる（拡張機能）
+
+「英文を直す」に出る英文を、Azure AI Speech のニューラル音声で聞けます。発音を真似する手本に使えます。
+
+- 「直した英文」（直した後の全文）と、4 つの言い回しのそれぞれに `▶ 再生` と `🐢 ゆっくり`（0.7 倍速）のボタンがあります
+- ツールバーのポップアップでも、ページ上の吹き出しでも使えます
+- 一度聞いた英文は、ポップアップや吹き出しを閉じるまで取り直さずに再生します
+
+### 準備
+
+Azure AI Speech のリソースを作り、設定ページにキーとリージョンを登録します（無料の F0 はニューラル音声が月 50 万文字まで）。
+
+```sh
+az cognitiveservices account create --kind SpeechServices --sku F0 \
+  --name <リソース名> --resource-group <リソースグループ> --location japaneast
+```
+
+0.9.0 で読み上げ用の接続先（`*.tts.speech.microsoft.com`）を追加したため、更新時にブラウザが権限の再承認を求める場合があります。
