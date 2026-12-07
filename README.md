@@ -36,4 +36,21 @@ az cognitiveservices account create --kind SpeechServices --sku F0 \
   --name <リソース名> --resource-group <リソースグループ> --location japaneast
 ```
 
+マルチサービスの Azure AI Services（`AIServices`）のリソースでも、同じキーとリージョンで使えます。手元のリソースは次のコマンドで探せます。
+
+```sh
+az cognitiveservices account list \
+  --query "[?kind=='SpeechServices' || kind=='AIServices'].{name:name, rg:resourceGroup, region:location, kind:kind}" -o table
+```
+
+設定ページに入れる値は次のとおりです。
+
+```sh
+# キー：画面に出さずにクリップボードへコピーし、設定ページのキー欄に ⌘V で貼る
+az cognitiveservices account keys list -n <リソース名> -g <リソースグループ> --query key1 -o tsv | tr -d '\n' | pbcopy
+
+# リージョン：表示された値（例: japaneast）をリージョン欄に入れる
+az cognitiveservices account show -n <リソース名> -g <リソースグループ> --query location -o tsv
+```
+
 0.9.0 で読み上げ用の接続先（`*.tts.speech.microsoft.com`）を追加したため、更新時にブラウザが権限の再承認を求める場合があります。
