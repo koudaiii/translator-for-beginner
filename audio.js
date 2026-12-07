@@ -13,6 +13,8 @@
   function createWebAudioPlayer() {
     let context = null;
     let source = null;
+    // play と stop のたびに進める。await の後で変わっていたら、その play は古いので鳴らさない
+    let generation = 0;
 
     // 再生ボタンを押した後に作る。ページはクリック済みなので resume で鳴らせる
     function ensureContext() {
@@ -21,16 +23,19 @@
     }
 
     function stop() {
+      generation += 1;
       if (!source) return;
       try { source.stop(); } catch { /* まだ始まっていない、または終わっている */ }
       source = null;
     }
 
     async function play(audioBase64) {
+      stop();
+      const mine = generation;
       const ctx = ensureContext();
       if (ctx.state === 'suspended') await ctx.resume();
       const buffer = await ctx.decodeAudioData(base64ToArrayBuffer(audioBase64));
-      stop();
+      if (mine !== generation) return;
       const node = ctx.createBufferSource();
       node.buffer = buffer;
       node.connect(ctx.destination);

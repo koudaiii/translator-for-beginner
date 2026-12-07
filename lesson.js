@@ -226,7 +226,7 @@
   function createSpeaker(send, player) {
     const cache = new Map();
     let latest = 0;
-    return async function speak(text, slow) {
+    async function speak(text, slow) {
       const id = ++latest;
       player.stop();
       const key = `${slow ? 'slow' : 'normal'}:${text}`;
@@ -248,7 +248,13 @@
       const audio = await pending;
       if (id !== latest) return;
       await player.play(audio);
+    }
+    // 吹き出しを閉じたときなど。取得中の音声も鳴らさない
+    speak.cancel = () => {
+      latest += 1;
+      player.stop();
     };
+    return speak;
   }
 
   const api = { AI_TASKS, hasKana, normalizeResult, startLesson, createLessonView, createSpeaker };

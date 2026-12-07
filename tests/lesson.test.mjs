@@ -395,3 +395,16 @@ test('createSpeaker は呼ばれるたびに再生中の音声を止める', asy
   await speak('Yo.', false);
   assert.equal(log.filter((e) => e[0] === 'stop').length, 2);
 });
+
+test('createSpeaker の cancel は取得中の音声を鳴らさず、再生中の音声を止める', async () => {
+  const { send, sent } = deferredSend();
+  const { log, player } = fakePlayer();
+  const speak = Lesson.createSpeaker(send, player);
+  const pending = speak('Hi.', false);
+  await flush();
+  speak.cancel();
+  sent[0].resolve({ ok: true, audio: 'A' });
+  await pending;
+  assert.deepEqual(log.filter((e) => e[0] === 'play'), []);
+  assert.equal(log.filter((e) => e[0] === 'stop').length, 2);
+});

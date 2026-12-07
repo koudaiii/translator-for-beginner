@@ -6,8 +6,8 @@
   globalThis.__jpTranslateStopAudio?.();
   document.getElementById(HOST_ID)?.remove();
   const send = (msg) => chrome.runtime.sendMessage(msg);
-  const player = LessonAudio.createWebAudioPlayer();
-  globalThis.__jpTranslateStopAudio = () => player.stop();
+  const speak = Lesson.createSpeaker(send, LessonAudio.createWebAudioPlayer());
+  globalThis.__jpTranslateStopAudio = speak.cancel;
 
   const selection = window.getSelection();
   const text = selection ? selection.toString().trim() : '';
@@ -48,7 +48,7 @@
   }
 
   function close() {
-    player.stop();
+    speak.cancel();
     host.remove();
     document.removeEventListener('mousedown', onOutside, true);
     document.removeEventListener('keydown', onKey, true);
@@ -71,7 +71,7 @@
     return;
   }
 
-  const view = Lesson.createLessonView(box, place, Lesson.createSpeaker(send, player));
+  const view = Lesson.createLessonView(box, place, speak);
   place();
   try {
     await Lesson.startLesson(text, send, view);
