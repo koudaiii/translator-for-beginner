@@ -47,7 +47,7 @@ fn variants() -> Value {
 }
 
 fn corrections() -> Value {
-    json!({ "corrections": [{ "before": "can not", "after": "cannot", "reason": "1 語で書きます。" }] })
+    json!({ "corrected": "I cannot reproduce it in my local.", "corrections": [{ "before": "can not", "after": "cannot", "reason": "1 語で書きます。" }] })
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -101,7 +101,7 @@ async fn fix_prints_corrections_and_variants() {
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "■ 直した箇所\n  can not → cannot\n    1 語で書きます。\n",
+            "■ 直した英文\nI cannot reproduce it in my local.\n\n■ 直した箇所\n  can not → cannot\n    1 語で書きます。\n",
         ))
         .stdout(predicate::str::contains("[GitHub]\nCan't repro locally.\n"))
         .stdout(predicate::str::contains("\u{1b}[").not());
@@ -172,6 +172,30 @@ async fn json_failure_goes_to_errors_not_stderr() {
         "Azure OpenAI がエラーを返しました (404) The API deployment for this resource does not exist."
     );
     assert_eq!(value["corrections"][0]["after"], "cannot");
+    assert_eq!(value["corrected"], "I cannot reproduce it in my local.");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn json_corrections_failure_nulls_corrected_without_extra_error() {
+    let server = MockServer::start().await;
+    mock_task(
+        &server,
+        "corrections",
+        ResponseTemplate::new(429)
+            .set_body_json(json!({ "error": { "message": "Rate limit exceeded." } })),
+    )
+    .await;
+    mock_task(&server, "variants", completion(variants())).await;
+    let assert = with_aoai(tfb(), &server)
+        .args(["fix", "--json", "I can not reproduce it."])
+        .assert()
+        .code(1);
+    let value: Value = serde_json::from_slice(&assert.get_output().stdout).unwrap();
+    assert_eq!(value["corrected"], Value::Null);
+    assert_eq!(value["corrections"], Value::Null);
+    let errors = value["errors"].as_object().unwrap();
+    assert!(!errors.contains_key("corrected"));
+    assert!(errors.contains_key("corrections"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

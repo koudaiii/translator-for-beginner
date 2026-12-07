@@ -42,9 +42,10 @@ export const AI_TASKS = {
   },
   corrections: {
     system: EDITOR
-      + '入力の英文の文法・語法の誤りを1つずつ挙げる。before は元の表現、after は直した表現、reason は初心者向けの短い日本語の理由。誤りがなければ空配列にする（言い回しの好みは誤りに含めない）。',
+      + 'corrected には、入力の英文の文法・語法の誤りだけを直した全文を書く（言い回しは変えない。誤りがなければ入力をそのまま書く）。corrections には誤りを1つずつ挙げる。before は元の表現、after は直した表現、reason は初心者向けの短い日本語の理由。誤りがなければ空配列にする（言い回しの好みは誤りに含めない）。',
     user: (text) => text,
     schema: obj({
+      corrected: str,
       corrections: list(obj({ before: str, after: str, reason: str }), { maxItems: 5 }),
     }),
   },
