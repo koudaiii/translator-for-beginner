@@ -2,7 +2,8 @@ export const MAX_SPEECH_CHARS = 3000;
 export const VOICE = 'en-US-AvaNeural';
 
 const OUTPUT_FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
-const SLOW_RATE = '-30%';
+// 「再生」はニュースキャスターくらいの速さ。「ゆっくり」は声の標準の速さ
+const NORMAL_RATE = '+20%';
 
 const NOT_CONFIGURED = '設定ページで Speech のキーを登録してください';
 const EMPTY = '読み上げる英文がありません';
@@ -20,7 +21,7 @@ export function isSpeechConfigured(settings) {
 
 export function buildSsml(text, slow) {
   const escaped = text.replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
-  const body = slow ? `<prosody rate="${SLOW_RATE}">${escaped}</prosody>` : escaped;
+  const body = slow ? escaped : `<prosody rate="${NORMAL_RATE}">${escaped}</prosody>`;
   return `<speak version="1.0" xml:lang="en-US"><voice name="${VOICE}">${body}</voice></speak>`;
 }
 

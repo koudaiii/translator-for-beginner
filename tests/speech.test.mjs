@@ -19,11 +19,11 @@ function fakeFetch(response) {
 
 const audio = () => new Response(new Uint8Array([1, 2, 3]), { status: 200 });
 
-test('buildSsml は en-US の声で包み、ゆっくりのときだけ rate を -30% にする', () => {
+test('buildSsml は en-US の声で包み、通常はニュースキャスターくらいの +20%、ゆっくりは標準の速さにする', () => {
   assert.equal(buildSsml('Hi.', false),
-    '<speak version="1.0" xml:lang="en-US"><voice name="en-US-AvaNeural">Hi.</voice></speak>');
+    '<speak version="1.0" xml:lang="en-US"><voice name="en-US-AvaNeural"><prosody rate="+20%">Hi.</prosody></voice></speak>');
   assert.equal(buildSsml('Hi.', true),
-    '<speak version="1.0" xml:lang="en-US"><voice name="en-US-AvaNeural"><prosody rate="-30%">Hi.</prosody></voice></speak>');
+    '<speak version="1.0" xml:lang="en-US"><voice name="en-US-AvaNeural">Hi.</voice></speak>');
 });
 
 test('buildSsml は & < > " \' をエスケープする', () => {
