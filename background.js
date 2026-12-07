@@ -21,7 +21,7 @@ async function run(tab) {
   try {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      files: ['lesson.js', 'content.js'],
+      files: ['lesson.js', 'audio.js', 'content.js'],
     });
   } catch (e) {
     console.warn('このページには注入できません:', e.message);
