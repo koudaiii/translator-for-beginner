@@ -230,3 +230,181 @@ test('文法の説明に紛れ込んだ examples の JSON は表示しない', (
   assert.ok(container.textContent.includes('動詞の原形から始めます。'), container.textContent);
   assert.ok(!container.textContent.includes('examples:'), container.textContent);
 });
+
+const CORRECTIONS = {
+  corrected: 'I cannot.',
+  corrections: [{ before: 'can not', after: 'cannot', reason: '1 語で書く' }],
+};
+const VARIANTS = { chat: 'a', email: 'b', spoken: 'c', github: 'Run `npm test`.' };
+
+function recordingSpeak(impl = () => Promise.resolve()) {
+  const calls = [];
+  const speak = (text, slow) => {
+    calls.push([text, slow]);
+    return impl(text, slow);
+  };
+  return { speak, calls };
+}
+
+function renderFix(speak) {
+  const container = installFakeDom();
+  const view = Lesson.createLessonView(container, undefined, speak);
+  view.aiStarted();
+  view.ai('corrections', { ok: true, data: CORRECTIONS });
+  view.ai('variants', { ok: true, data: VARIANTS });
+  return container;
+}
+
+test('直した英文を直した箇所より前に出す', () => {
+  const text = renderFix().textContent;
+  assert.ok(text.includes('I cannot.'), text);
+  assert.ok(text.indexOf('直した英文') < text.indexOf('直した箇所'), text);
+});
+
+test('誤りがなくても直した英文を出す', () => {
+  const container = installFakeDom();
+  const view = Lesson.createLessonView(container);
+  view.aiStarted();
+  view.ai('corrections', { ok: true, data: { corrected: 'I can do it.', corrections: [] } });
+  const text = container.textContent;
+  assert.ok(text.includes('直した英文'), text);
+  assert.ok(text.includes('I can do it.'), text);
+  assert.ok(text.includes('文法の誤りは見つかりませんでした'), text);
+});
+
+test('speak を渡すと直した英文と 4 つの言い回しに再生ボタンが 2 つずつ出る', () => {
+  const buttons = renderFix(recordingSpeak().speak).findAll('speak');
+  assert.equal(buttons.length, 10);
+  assert.deepEqual(buttons.slice(0, 2).map((b) => b.textContent), ['▶ 再生', '🐢 ゆっくり']);
+});
+
+test('speak を渡さないと再生ボタンは出ない', () => {
+  assert.equal(renderFix().findAll('speak').length, 0);
+});
+
+test('再生ボタンは正しいテキストと速さで speak を呼ぶ', () => {
+  const { speak, calls } = recordingSpeak();
+  const buttons = renderFix(speak).findAll('speak');
+  buttons[1].click();
+  buttons[2].click();
+  assert.deepEqual(calls, [['I cannot.', true], ['a', false]]);
+});
+
+test('読み上げにはバッククォートを含めず、表示はそのまま', () => {
+  const { speak, calls } = recordingSpeak();
+  const container = renderFix(speak);
+  container.findAll('speak')[8].click();
+  assert.deepEqual(calls, [['Run npm test.', false]]);
+  assert.ok(container.textContent.includes('Run `npm test`.'));
+});
+
+test('取得中は「読み込み中…」、終わったら元に戻る', async () => {
+  let resolve;
+  const { speak } = recordingSpeak(() => new Promise((r) => { resolve = r; }));
+  const [play, slow] = renderFix(speak).findAll('speak');
+  play.click();
+  assert.equal(play.textContent, '読み込み中…');
+  assert.equal(slow.textContent, '🐢 ゆっくり');
+  resolve();
+  await flush();
+  assert.equal(play.textContent, '▶ 再生');
+});
+
+test('失敗したらそのブロックにエラーを出し、次に押すと消える', async () => {
+  let fail = true;
+  const { speak } = recordingSpeak(() => (fail ? Promise.reject(new Error('x')) : Promise.resolve()));
+  const container = renderFix(speak);
+  const buttons = container.findAll('speak');
+  buttons[2].click();
+  await flush();
+  const variant = container.findAll('variant')[0];
+  assert.equal(variant.findAll('speak-error').map((e) => e.textContent).join(), 'x');
+  assert.equal(container.findAll('speak-error').length, 1);
+  assert.equal(buttons[2].textContent, '▶ 再生');
+  fail = false;
+  buttons[2].click();
+  await flush();
+  assert.equal(container.findAll('speak-error').length, 0);
+});
+
+function fakePlayer() {
+  const log = [];
+  return { log, player: { play: async (audio) => { log.push(['play', audio]); }, stop: () => log.push(['stop']) } };
+}
+
+function deferredSend() {
+  const sent = [];
+  const send = (msg) => new Promise((resolve) => sent.push({ msg, resolve }));
+  return { send, sent };
+}
+
+test('createSpeaker は取得した音声を再生し、2 回目はキャッシュを使う', async () => {
+  const sent = [];
+  const send = (msg) => { sent.push(msg); return Promise.resolve({ ok: true, audio: 'A' }); };
+  const { log, player } = fakePlayer();
+  const speak = Lesson.createSpeaker(send, player);
+  await speak('Hi.', false);
+  await speak('Hi.', false);
+  assert.deepEqual(sent, [{ type: 'speak', text: 'Hi.', slow: false }]);
+  assert.deepEqual(log.filter((e) => e[0] === 'play'), [['play', 'A'], ['play', 'A']]);
+});
+
+test('createSpeaker は速さが違えば別に取得する', async () => {
+  const sent = [];
+  const send = (msg) => { sent.push(msg); return Promise.resolve({ ok: true, audio: 'A' }); };
+  const speak = Lesson.createSpeaker(send, fakePlayer().player);
+  await speak('Hi.', false);
+  await speak('Hi.', true);
+  assert.deepEqual(sent.map((m) => m.slow), [false, true]);
+});
+
+test('createSpeaker は取得中に押された別の英文だけを再生する', async () => {
+  const { send, sent } = deferredSend();
+  const { log, player } = fakePlayer();
+  const speak = Lesson.createSpeaker(send, player);
+  const a = speak('A', false);
+  const b = speak('B', false);
+  await flush();
+  sent[1].resolve({ ok: true, audio: 'audio-b' });
+  await b;
+  sent[0].resolve({ ok: true, audio: 'audio-a' });
+  await a;
+  assert.deepEqual(log.filter((e) => e[0] === 'play'), [['play', 'audio-b']]);
+});
+
+test('createSpeaker は失敗をキャッシュしない', async () => {
+  const replies = [{ ok: false, error: 'e' }, { ok: true, audio: 'A' }];
+  const sent = [];
+  const send = (msg) => { sent.push(msg); return Promise.resolve(replies[sent.length - 1]); };
+  const speak = Lesson.createSpeaker(send, fakePlayer().player);
+  await assert.rejects(speak('Hi.', false), { message: 'e' });
+  await speak('Hi.', false);
+  assert.equal(sent.length, 2);
+});
+
+test('createSpeaker は送信の例外を通信エラーにする', async () => {
+  const speak = Lesson.createSpeaker(() => Promise.reject(new Error('gone')), fakePlayer().player);
+  await assert.rejects(speak('Hi.', false), { message: '通信に失敗しました: gone' });
+});
+
+test('createSpeaker は呼ばれるたびに再生中の音声を止める', async () => {
+  const send = () => Promise.resolve({ ok: true, audio: 'A' });
+  const { log, player } = fakePlayer();
+  const speak = Lesson.createSpeaker(send, player);
+  await speak('Hi.', false);
+  await speak('Yo.', false);
+  assert.equal(log.filter((e) => e[0] === 'stop').length, 2);
+});
+
+test('createSpeaker の cancel は取得中の音声を鳴らさず、再生中の音声を止める', async () => {
+  const { send, sent } = deferredSend();
+  const { log, player } = fakePlayer();
+  const speak = Lesson.createSpeaker(send, player);
+  const pending = speak('Hi.', false);
+  await flush();
+  speak.cancel();
+  sent[0].resolve({ ok: true, audio: 'A' });
+  await pending;
+  assert.deepEqual(log.filter((e) => e[0] === 'play'), []);
+  assert.equal(log.filter((e) => e[0] === 'stop').length, 2);
+});

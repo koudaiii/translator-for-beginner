@@ -31,7 +31,7 @@
 .before { text-decoration: line-through; opacity: 0.75; }
 .reason { font-size: 12px; opacity: 0.8; }
 .variant-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.copy {
+.copy, .speak {
   font: inherit;
   font-size: 12px;
   padding: 0 8px;
@@ -41,3 +41,7 @@
   border-radius: 4px;
   cursor: pointer;
 }
+.speak-row { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.corrected-block { margin-bottom: 6px; }
+.corrected-block .speak-row { margin-top: 4px; }
+.speak-error { font-size: 12px; margin-top: 2px; }

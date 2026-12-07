@@ -7,7 +7,7 @@
     body { font: 14px/1.6 system-ui, sans-serif; max-width: 480px; margin: 32px auto; padding: 0 16px; }
     h2 { margin-top: 32px; font-size: 1.1em; }
     label { display: block; margin-top: 16px; font-weight: 600; }
-    input { width: 100%; box-sizing: border-box; padding: 6px 8px; margin-top: 4px; }
+    input, select { width: 100%; box-sizing: border-box; padding: 6px 8px; margin-top: 4px; }
     button { margin-top: 20px; padding: 6px 16px; }
     small { color: #666; font-weight: 400; }
     #status { margin-left: 12px; }
@@ -40,6 +40,21 @@
   </label>
   <label>キー
     <input id="docintelKey" type="password" autocomplete="off" placeholder="KEY 1 または KEY 2">
+  </label>
+
+  <h2>Azure AI Speech（読み上げ）</h2>
+  <label>キー
+    <input id="speechKey" type="password" autocomplete="off" placeholder="KEY 1 または KEY 2">
+  </label>
+  <label>リージョン <small>（Azure ポータルの「場所/リージョン」。例: japaneast）</small>
+    <input id="speechRegion" type="text" placeholder="japaneast">
+  </label>
+  <label>再生の速さ <small>（「ゆっくり」ボタンは、ここで選んだ速さより 20% 遅くなります）</small>
+    <select id="speechSpeed">
+      <option value="newscaster">ニュースキャスター（標準より 20% 速い）</option>
+      <option value="normal">普通（標準の速さ）</option>
+      <option value="slow">ゆっくり（標準より 20% 遅い）</option>
+    </select>
   </label>
 
   <button id="save">保存</button><span id="status"></span>

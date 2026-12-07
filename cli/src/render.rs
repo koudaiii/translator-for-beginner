@@ -76,6 +76,11 @@ fn without_leaked_examples(explanation: &str) -> &str {
 pub fn fix_text(corrections: Option<&Corrections>, variants: Option<&Variants>) -> String {
     let mut blocks = Vec::new();
     if let Some(corrections) = corrections {
+        blocks.push(format!(
+            "{}{}\n",
+            heading("直した英文"),
+            corrections.corrected
+        ));
         let body = if corrections.corrections.is_empty() {
             "  文法の誤りは見つかりませんでした\n".to_string()
         } else {
@@ -133,6 +138,15 @@ impl JsonReport {
                     .insert(name.to_string(), json!(error.to_string()));
             }
         }
+        self
+    }
+
+    /// 値があれば載せ、なければ null にする。エラーは記録しない（同じ失敗を別のキーで 2 回報告しないため）。
+    pub fn value<T: Serialize>(mut self, name: &str, value: Option<T>) -> Self {
+        let value = value.map_or(Value::Null, |v| {
+            serde_json::to_value(v).expect("結果を JSON にできませんでした")
+        });
+        self.fields.insert(name.to_string(), value);
         self
     }
 
@@ -239,6 +253,7 @@ mod tests {
     #[test]
     fn fix_text_layout() {
         let corrections = Corrections {
+            corrected: "I cannot reproduce it.".into(),
             corrections: vec![Correction {
                 before: "can not".into(),
                 after: "cannot".into(),
@@ -248,7 +263,7 @@ mod tests {
         let text = plain(&fix_text(Some(&corrections), Some(&variants())));
         assert_eq!(
             text,
-            "■ 直した箇所\n  can not → cannot\n    1 語\n\n■ 言い回し\n[チャット]\nc\n\n[メール]\ne\n\n[対面・通話]\ns\n\n[GitHub]\ng\n"
+            "■ 直した英文\nI cannot reproduce it.\n\n■ 直した箇所\n  can not → cannot\n    1 語\n\n■ 言い回し\n[チャット]\nc\n\n[メール]\ne\n\n[対面・通話]\ns\n\n[GitHub]\ng\n"
         );
     }
 
@@ -256,11 +271,15 @@ mod tests {
     fn fix_text_reports_no_errors() {
         let text = plain(&fix_text(
             Some(&Corrections {
+                corrected: "Hi.".into(),
                 corrections: vec![],
             }),
             None,
         ));
-        assert_eq!(text, "■ 直した箇所\n  文法の誤りは見つかりませんでした\n");
+        assert_eq!(
+            text,
+            "■ 直した英文\nHi.\n\n■ 直した箇所\n  文法の誤りは見つかりませんでした\n"
+        );
     }
 
     #[test]

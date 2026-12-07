@@ -42,6 +42,14 @@ test('4 つの処理が定義されている', () => {
   assert.deepEqual(Object.keys(AI_TASKS), ['reading', 'grammar', 'corrections', 'variants']);
 });
 
+test('corrections は corrected と corrections を返すスキーマ', () => {
+  const { schema, system } = AI_TASKS.corrections;
+  assert.deepEqual(schema.required, ['corrected', 'corrections']);
+  assert.equal(schema.properties.corrected.type, 'string');
+  assert.equal(schema.properties.corrections.maxItems, 5);
+  assert.ok(system.includes('corrected には、入力の英文の文法・語法の誤りだけを直した全文を書く'));
+});
+
 test('すべてのスキーマが strict モードの要件を満たす', () => {
   for (const [name, task] of Object.entries(AI_TASKS)) assertStrictSchema(task.schema, name);
 });
@@ -137,7 +145,7 @@ test('runAiTask はちょうど 1000 文字なら呼び出す', async () => {
 });
 
 test('runAiTask は v1 の URL と api-key ヘッダで呼び出し、データを返す', async () => {
-  const data = { corrections: [{ before: 'can not', after: 'cannot', reason: '1 語で書く' }] };
+  const data = { corrected: 'I cannot.', corrections: [{ before: 'can not', after: 'cannot', reason: '1 語で書く' }] };
   const { impl, calls } = fakeFetch(jsonResponse(completion(JSON.stringify(data))));
   const res = await runAiTask('corrections', 'I can not.', SETTINGS, impl);
   assert.deepEqual(res, { ok: true, data });

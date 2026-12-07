@@ -41,6 +41,10 @@ class FakeElement {
   get textContent() {
     return this.ownText + this.children.map((c) => c.textContent).join('');
   }
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
+    this.parent = null;
+  }
   addEventListener(type, listener) { this.listeners[type] = listener; }
   click() { this.listeners.click?.(); }
   findAll(className) {

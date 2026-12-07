@@ -224,6 +224,7 @@ async fn fix(http: &Http, text: &str, json: bool) -> ExitCode {
     );
     if json {
         let report = JsonReport::new()
+            .value("corrected", corrections.as_ref().ok().map(|c| &c.corrected))
             .add("corrections", corrections.as_ref().map(|c| &c.corrections))
             .add("variants", variants.as_ref());
         anstream::print!("{}", report.finish());

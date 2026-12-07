@@ -1,10 +1,12 @@
 import { AI_TASKS, isAiConfigured, runAiTask } from './ai.js';
 import { runOcr } from './ocr.js';
+import { runSpeech } from './speech.js';
 
 const MENU_ID = 'translate-selection';
 const ENDPOINT = 'https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=ja';
 const AI_KEYS = ['aoaiEndpoint', 'aoaiKey', 'aoaiDeployment'];
 const OCR_KEYS = ['docintelEndpoint', 'docintelKey'];
+const SPEECH_KEYS = ['speechKey', 'speechRegion', 'speechSpeed'];
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
@@ -19,7 +21,7 @@ async function run(tab) {
   try {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      files: ['lesson.js', 'content.js'],
+      files: ['lesson.js', 'audio.js', 'content.js'],
     });
   } catch (e) {
     console.warn('このページには注入できません:', e.message);
@@ -74,6 +76,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'ocr') {
     const image = typeof msg.image === 'string' ? msg.image : '';
     return reply(chrome.storage.local.get(OCR_KEYS).then((s) => runOcr(image, s)), sendResponse);
+  }
+  if (msg.type === 'speak') {
+    const text = typeof msg.text === 'string' ? msg.text : '';
+    return reply(chrome.storage.local.get(SPEECH_KEYS).then((s) => runSpeech(text, msg.slow === true, s)), sendResponse);
   }
   if (msg.type === 'aiAvailable') {
     return reply(chrome.storage.local.get(AI_KEYS).then(isAiConfigured), sendResponse);

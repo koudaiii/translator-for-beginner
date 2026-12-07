@@ -2,7 +2,12 @@
   const HOST_ID = '__jp-translate-host__';
   const MAX_CHARS = 5000;
 
+  // 前の吹き出しの音声を止めてから作り直す（content script の環境は注入をまたいで共有される）
+  globalThis.__jpTranslateStopAudio?.();
   document.getElementById(HOST_ID)?.remove();
+  const send = (msg) => chrome.runtime.sendMessage(msg);
+  const speak = Lesson.createSpeaker(send, LessonAudio.createWebAudioPlayer());
+  globalThis.__jpTranslateStopAudio = speak.cancel;
 
   const selection = window.getSelection();
   const text = selection ? selection.toString().trim() : '';
@@ -43,6 +48,7 @@
   }
 
   function close() {
+    speak.cancel();
     host.remove();
     document.removeEventListener('mousedown', onOutside, true);
     document.removeEventListener('keydown', onKey, true);
@@ -65,10 +71,10 @@
     return;
   }
 
-  const view = Lesson.createLessonView(box, place);
+  const view = Lesson.createLessonView(box, place, speak);
   place();
   try {
-    await Lesson.startLesson(text, (msg) => chrome.runtime.sendMessage(msg), view);
+    await Lesson.startLesson(text, send, view);
   } catch (e) {
     show(`表示に失敗しました: ${e.message}`);
   }

@@ -3,6 +3,9 @@ import { fitSize } from './ocr.js';
 const input = document.getElementById('input');
 const result = document.getElementById('result');
 let ocrRun = 0;
+const send = (msg) => chrome.runtime.sendMessage(msg);
+// ポップアップを開いている間は、取得した音声を使い回す
+const speak = Lesson.createSpeaker(send, LessonAudio.createWebAudioPlayer());
 
 function recognizedBlock(text) {
   const block = document.createElement('div');
@@ -26,9 +29,9 @@ async function translate({ fromImage = false } = {}) {
   }
 
   if (fromImage) result.append(recognizedBlock(text));
-  const view = Lesson.createLessonView(result);
+  const view = Lesson.createLessonView(result, undefined, speak);
   try {
-    await Lesson.startLesson(text, (msg) => chrome.runtime.sendMessage(msg), view);
+    await Lesson.startLesson(text, send, view);
   } catch (e) {
     result.textContent = `表示に失敗しました: ${e.message}`;
   }
